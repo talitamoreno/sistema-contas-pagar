@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Contas a Pagar - ERP Challenge</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        .input-error { border-color: #ef4444 !important; }
+        .input-error-message { color: #ef4444; font-size: 0.75rem; display: none; }
+        .input-error:focus { outline-color: #ef4444 !important; }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-100 font-sans min-h-screen">
+
+    <div class="container mx-auto px-4 py-8 max-w-6xl">
+        <header class="mb-8 border-b border-gray-700 pb-4 flex justify-between items-center">
+            <div>
+                <h1 class="text-2xl font-bold text-yellow-400">ERP SISTEMAS</h1>
+                <p class="text-sm text-gray-400">Sistema de Contas a Pagar</p>
+            </div>
+            <div class="flex gap-2">
+                <button id="btn-exportar" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg transition flex items-center gap-2 shadow-lg">
+                    <i class="fas fa-file-excel"></i> Exportar Excel
+                </button>
+            </div>
+        </header>
+
+        <section class="bg-gray-800 rounded-xl p-6 shadow-lg mb-8">
+            <h2 class="text-lg font-bold mb-4 text-gray-200">Cadastrar Nova Conta</h2>
+            <form id="form-conta" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-300 mb-1">Descrição da Conta</label>
+                    <input type="text" id="descricao" class="w-full bg-gray-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-yellow-500" placeholder="Ex: Energia elétrica" required>
+                    <div class="input-error-message" id="erro-descricao">Campo obrigatório.</div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-300 mb-1">Valor (R$)</label>
+                    <input type="number" step="0.01" id="valor" class="w-full bg-gray-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-yellow-500" placeholder="100,00" required>
+                    <div class="input-error-message" id="erro-valor">Valor deve ser maior que zero.</div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-300 mb-1">Data de Vencimento</label>
+                    <input type="date" id="dataVencimento" class="w-full bg-gray-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-yellow-500" required>
+                    <div class="input-error-message" id="erro-data">Data inválida.</div>
+                </div>
+                <div class="md:col-span-3 flex justify-end mt-2">
+                    <button type="submit" class="bg-yellow-500 hover:bg-yellow-600 text-gray-900 font-bold px-6 py-2 rounded-lg transition w-full md:w-auto shadow">
+                        <i class="fas fa-plus-circle mr-2"></i> Lançar Conta
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <div id="indicadores" class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+            <div class="bg-gray-800 p-4 rounded-lg border-l-4 border-blue-500 shadow">
+                <p class="text-gray-400 text-xs uppercase font-bold">Total de Contas</p>
+                <p class="text-2xl font-bold text-white" id="totalContas">0</p>
+            </div>
+            <div class="bg-gray-800 p-4 rounded-lg border-l-4 border-yellow-500 shadow">
+                <p class="text-gray-400 text-xs uppercase font-bold">Em Aberto</p>
+                <p class="text-2xl font-bold text-yellow-400" id="totalAberto">0</p>
+            </div>
+            <div class="bg-gray-800 p-4 rounded-lg border-l-4 border-green-500 shadow">
+                <p class="text-gray-400 text-xs uppercase font-bold">Pagas</p>
+                <p class="text-2xl font-bold text-green-400" id="totalPago">0</p>
+            </div>
+        </div>
+
+        <section class="bg-gray-800 rounded-xl p-6 shadow-lg">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-lg font-bold text-gray-200">Contas Cadastradas</h2>
+                <div class="flex gap-2">
+                    <select id="filtro-status" class="bg-gray-700 text-white text-sm rounded-lg px-3 py-1 focus:outline-none border border-gray-600">
+                        <option value="todos">Todos os Status</option>
+                        <option value="aberto">Em Aberto</option>
+                        <option value="pago">Pago</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left text-gray-400">
+                    <thead class="text-xs uppercase bg-gray-900 text-gray-300">
+                        <tr>
+                            <th class="px-4 py-3">ID</th>
+                            <th class="px-4 py-3">Descrição</th>
+                            <th class="px-4 py-3">Valor</th>
+                            <th class="px-4 py-3">Vencimento</th>
+                            <th class="px-4 py-3">Status</th>
+                            <th class="px-4 py-3 text-center">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabela-contas"></tbody>
+                </table>
+            </div>
+            <div id="empty-state" class="text-center py-8 text-gray-500 hidden">
+                <i class="fas fa-receipt text-4xl mb-3 opacity-50"></i>
+                <p>Nenhuma conta cadastrada ainda.</p>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        let contas = JSON.parse(localStorage.getItem('erp_contas')) || [];
+        let idCounter = contas.length > 0 ? Math.max(...contas.map(c => c.id)) + 1 : 1;
+        const form = document.getElementById('form-conta');
+        const tabelaContas = document.getElementById('tabela-contas');
+        const filtroStatus = document.getElementById('filtro-status');
+        const emptyState = document.getElementById('empty-state');
+        const btnExportar = document.getElementById('btn-exportar');
+
+        function renderizarUI() {
+            const statusFiltro = filtroStatus.value;
+            const contasFiltradas = statusFiltro === 'todos' ? contas : contas.filter(c => c.status === statusFiltro);
+            tabelaContas.innerHTML = '';
+            if (contasFiltradas.length === 0) {
+                emptyState.classList.remove('hidden');
+            } else {
+                emptyState.classList.add('hidden');
+                contasFiltradas.forEach(conta => {
+                    const tr = document.createElement('tr');
+                    tr.className = 'border-b border-gray-700 hover:bg-gray-700/50';
+                    tr.innerHTML = `
+                        <td class="px-4 py-3 font-medium text-white">${conta.id}</td>
+                        <td class="px-4 py-3">${conta.descricao}</td>
+                        <td class="px-4 py-3 text-yellow-300 font-bold">R$ ${conta.valor.toFixed(2).replace('.', ',')}</td>
+                        <td class="px-4 py-3">${new Date(conta.dataVencimento + 'T00:00:00').toLocaleDateString('pt-BR')}</td>
+                        <td class="px-4 py-3">
+                            <button onclick="toggleStatus(${conta.id})" class="px-2 py-1 rounded text-xs font-bold ${conta.status === 'pago' ? 'bg-green-900 text-green-300' : 'bg-yellow-900 text-yellow-300'} border border-${conta.status === 'pago' ? 'green' : 'yellow'}-700">
+                                ${conta.status === 'pago' ? '✓ PAGO' : '⚡ ABERTO'}
+                            </button>
+                        </td>
+                        <td class="px-4 py-3 text-center">
+                            <button onclick="deletarConta(${conta.id})" class="text-red-500 hover:text-red-300 transition"><i class="fas fa-trash-alt"></i></button>
+                        </td>
+                    `;
+                    tabelaContas.appendChild(tr);
+                });
+            }
+            const total = contas.length;
+            const totalAberto = contas.filter(c => c.status === 'aberto').length;
+            const totalPago = contas.filter(c => c.status === 'pago').length;
+            document.getElementById('totalContas').innerText = total;
+            document.getElementById('totalAberto').innerText = totalAberto;
+            document.getElementById('totalPago').innerText = totalPago;
+            localStorage.setItem('erp_contas', JSON.stringify(contas));
+        }
+
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const descricao = document.getElementById('descricao').value.trim();
+            const valor = parseFloat(document.getElementById('valor').value);
+            const dataVencimento = document.getElementById('dataVencimento').value;
+            let isValid = true;
+            if (!descricao) { document.getElementById('descricao').classList.add('input-error'); document.getElementById('erro-descricao').style.display = 'block'; isValid = false; } 
+            else { document.getElementById('descricao').classList.remove('input-error'); document.getElementById('erro-descricao').style.display = 'none'; }
+            if (isNaN(valor) || valor <= 0) { document.getElementById('valor').classList.add('input-error'); document.getElementById('erro-valor').style.display = 'block'; isValid = false; } 
+            else { document.getElementById('valor').classList.remove('input-error'); document.getElementById('erro-valor').style.display = 'none'; }
+            if (!dataVencimento) { document.getElementById('dataVencimento').classList.add('input-error'); document.getElementById('erro-data').style.display = 'block'; isValid = false; } 
+            else { document.getElementById('dataVencimento').classList.remove('input-error'); document.getElementById('erro-data').style.display = 'none'; }
+            if (!isValid) return;
+            contas.push({ id: idCounter++, descricao, valor, dataVencimento, status: 'aberto' });
+            renderizarUI();
+            form.reset();
+            document.getElementById('descricao').focus();
+        });
+
+        window.toggleStatus = function(id) {
+            const index = contas.findIndex(c => c.id === id);
+            if (index !== -1) { contas[index].status = contas[index].status === 'pago' ? 'aberto' : 'pago'; renderizarUI(); }
+        };
+
+        window.deletarConta = function(id) {
+            if (confirm(`Tem certeza que deseja excluir a conta de ID ${id}?`)) { contas = contas.filter(c => c.id !== id); renderizarUI(); }
+        };
+
+        filtroStatus.addEventListener('change', renderizarUI);
+
+        btnExportar.addEventListener('click', function() {
+            if (contas.length === 0) { alert('Não há dados para exportar.'); return; }
+            const header = ["ID", "Descrição", "Valor (R$)", "Data Vencimento", "Status"];
+            const dataRows = contas.map(c => [
+                c.id, c.descricao, c.valor,
+                new Date(c.dataVencimento + 'T00:00:00'),
+                c.status === 'pago' ? 'Pago' : 'Em Aberto'
+            ]);
+            const wsData = [header, ...dataRows];
+            const wb = XLSX.utils.book_new();
+            const ws = XLSX.utils.aoa_to_sheet(wsData);
+            ws['!cols'] = [{ wch: 6 }, { wch: 30 }, { wch: 15 }, { wch: 18 }, { wch: 12 }];
+            for (let R = 1; R <= dataRows.length; R++) {
+                const cellRef = XLSX.utils.encode_cell({ r: R, c: 3 });
+                if (ws[cellRef]) { ws[cellRef].z = "dd/mm/yyyy"; }
+            }
+            XLSX.utils.book_append_sheet(wb, ws, "ContasAPagar");
+            XLSX.writeFile(wb, "contas_a_pagar.xlsx");
+        });
+
+        renderizarUI();
+    </script>
+</body>
+</html>
