@@ -1,14 +1,15 @@
 # ERP - Sistema de Contas a Pagar
 
-> Aplicação web desenvolvida para automação visual e suporte ao controle de contas a pagar, com foco na simplificação do fluxo de caixa e redução de erros manuais.
+> Aplicação web simples e funcional para controle de contas a pagar, gestão de fluxo de caixa e redução de erros manuais.
 
 ---
 
-## Objetivo do Projeto
+### Objetivo do Projeto
 
-Como estudante focado em tecnologia e análise de dados, criei esta aplicação para praticar o desenvolvimento de ferramentas úteis para o dia a dia financeiro. O objetivo principal é ajudar na gestão de contas a pagar, permitindo registrar e visualizar pagamentos de forma simples para evitar erros manuais. 
+Como estudante de tecnologia e análise de dados, criei esta aplicação para praticar o desenvolvimento de ferramentas úteis para a rotina financeira. 
 
-Desenvolvi um painel dinâmico com indicadores básicos e gráficos operacionais para entender na prática como a visualização de dados facilita o controle do fluxo de caixa e o acompanhamento das despesas.
+O sistema permite cadastrar, organizar e acompanhar contas a pagar em tempo real, utilizando um painel simples com indicadores operacionais para facilitar o controle do fluxo de caixa.
+
 
 ---
 
